@@ -22,6 +22,16 @@
 
 ## News ##
 
+*MPA Portable version 2.1.0 (December 2026) has been released with the following features:
+
+* Speed up MGF spectrum loading (up to 10x faster then before).
+* Considerably faster indexing of large FASTA databases: the protein sequence index is now created with buffered file reading, and the peptide index is built by sorting peptide batches and bulk-loading them into the index instead of inserting them one by one.
+* The peptide index is now only registered once it is completely built, so an interrupted index creation is redone instead of silently reusing an incomplete index. Peptide indexes created with earlier versions can still be opened.
+* Fixed the "Start Searching" button remaining disabled after the database indexing finished: its state is now updated whenever the FASTA index or the peptide index has been created.
+* Faster calculation of theoretical fragment ions in the spectrum viewer (linear instead of quadratic in peptide length).
+* Fixed the taxonomy charts on spectrum level, where spectrum matches were never assigned to their proteins.
+* Added unit tests for FASTA indexing, tryptic digestion, fragment ion calculation and the search button state.
+  
 *MPA Portable version 2.0.0 (December 2019) has been released with the following features:
 
 * The graphical user interface now supports a direct connection to the Unipept web interface (https://unipept.ugent.be/): identified peptides are directly mapped to the Unipept service (using the MPA Export menu --> Export peptides to Unipept).
