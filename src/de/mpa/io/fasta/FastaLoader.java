@@ -1,5 +1,6 @@
 package de.mpa.io.fasta;
 
+import java.io.BufferedInputStream;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileNotFoundException;
@@ -8,6 +9,8 @@ import java.io.IOException;
 import java.io.ObjectInputStream;
 import java.io.ObjectOutputStream;
 import java.io.RandomAccessFile;
+import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
 
 import org.apache.log4j.Logger;
 
@@ -247,47 +250,43 @@ public class FastaLoader {
 	 */
 	public void loadFastaFile() throws FileNotFoundException {
 		try {
-			// Initialize the random access file instance
-			raf = new RandomAccessFile(file, "r");
-			
 			// Initialize index maps
 			acc2pos = new TObjectLongHashMap<String>();
-			
-			// Get the first position at the beginning of the file
-			Long pos = raf.getFilePointer();
 			int count = 0;
-			// Iterate FASTA file line by line
-			String line;
-			while ((line = raf.readLine()) != null) {
-				// Check for header
-				if (!line.isEmpty() && line.startsWith(">")) {
-					// Parse header
-					Header header = Header.parseFromFASTA(line);	
-					// The following pattern should be used for the protein header:
-					// >DB|ACCESSION|SHORT_DESCRIPTION FULL_DESCRIPTION
-//					Pattern pattern = Pattern.compile("^>\\w{2}\\|[^|]*\\|[^\\s]+_[^\\s]+ .*");
-//					Matcher m = pattern.matcher(line);
-//					if (!m.matches()) {
-//						System.out.println("Incorrectly formatted protein header (Please use: >DB|ACCESSION|SHORT_DESCRIPTION FULL_DESCRIPTION)");
-//						System.out.println(line);
-//					}
-					 
-					// Add entry to mapping
-					acc2pos.put(header.getAccession(), pos);
-					count++;
-					if (count % 1000 == 0) {	
-						de.mpa.client.Client.getInstance().firePropertyChange("new message", null, count + " PROTEIN SEQUENCES INDEXED...");
-					} 	
-					if (count % 1000000 == 0) {						
-						writeIndexFile();
+			// Iterate over buffered bytes to retain exact offsets for random access.
+			long lineStart = 0L;
+			long position = 0L;
+			int lineLength = 0;
+			boolean previousWasCarriageReturn = false;
+			byte[] lineBuffer = new byte[8192];
+			try (BufferedInputStream input = new BufferedInputStream(new FileInputStream(file))) {
+				int value;
+				while ((value = input.read()) != -1) {
+					position++;
+					if (value == '\n') {
+						if (!previousWasCarriageReturn) {
+							count = indexFastaHeader(lineBuffer, lineLength, lineStart, count);
+						}
+						lineLength = 0;
+						lineStart = position;
+						previousWasCarriageReturn = false;
+					} else if (value == '\r') {
+						count = indexFastaHeader(lineBuffer, lineLength, lineStart, count);
+						lineLength = 0;
+						lineStart = position;
+						previousWasCarriageReturn = true;
+					} else {
+						previousWasCarriageReturn = false;
+						if (lineLength == lineBuffer.length) {
+							lineBuffer = Arrays.copyOf(lineBuffer, lineBuffer.length * 2);
+						}
+						lineBuffer[lineLength++] = (byte) value;
 					}
-
-				} else {
-					// End of the sequence part == Start of a new header
-					pos = raf.getFilePointer();
+				}
+				if (lineLength > 0) {
+					count = indexFastaHeader(lineBuffer, lineLength, lineStart, count);
 				}
 			}
-			raf.close();	
 			raf = null;
 			hasChanged = true;
 		} catch (IOException e) {
@@ -296,6 +295,28 @@ public class FastaLoader {
 			e.printStackTrace();
 		} 
 		
+	}
+
+	private int indexFastaHeader(byte[] line, int length, long position, int count)
+			throws IOException, ClassNotFoundException {
+		if (length == 0 || line[0] != '>') {
+			return count;
+		}
+
+		String headerLine = new String(line, 0, length, StandardCharsets.ISO_8859_1);
+		Header header = Header.parseFromFASTA(headerLine);
+		acc2pos.put(header.getAccession(), position);
+		count++;
+		if (count % 1000 == 0) {
+			de.mpa.client.Client client = de.mpa.client.Client.getInstance();
+			if (client != null) {
+				client.firePropertyChange("new message", null, count + " PROTEIN SEQUENCES INDEXED...");
+			}
+		}
+		if (count % 1000000 == 0) {
+			writeIndexFile();
+		}
+		return count;
 	}
 
 	/**

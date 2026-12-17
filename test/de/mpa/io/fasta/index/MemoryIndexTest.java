@@ -28,8 +28,8 @@ public class MemoryIndexTest extends TestCase {
 	public void testPeptideIndex() throws ServiceException {
 		Map<String, HashSet<PeptideDigest>> peptideIndex = index.getPeptideIndex();
 		assertNotNull(peptideIndex);
-		assertEquals(227, peptideIndex.keySet().size());
-		assertEquals(227, peptideIndex.values().size());
+		assertEquals(221, peptideIndex.keySet().size());
+		assertEquals(221, peptideIndex.values().size());
 	}
 
 }

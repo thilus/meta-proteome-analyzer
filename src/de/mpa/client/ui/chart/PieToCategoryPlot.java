@@ -82,8 +82,7 @@ public class PieToCategoryPlot extends CategoryPlot {
 		if (renderer == null) {
 			renderer = this.createDefaultRenderer(piePlot);
 		}
-		this.setRenderer(renderer);
-		// TODO: implement interactivity (clickable bars, maybe scrollable view)
+		this.setRenderer(renderer);		
 	}
 	
 	/**

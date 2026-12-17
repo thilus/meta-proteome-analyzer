@@ -164,8 +164,7 @@ public class OntologyData implements ChartData {
 					}
 				}
 			}
-		}
-		// TODO: maybe merge pairs whose values are identical but differ in their key(word)s?
+		}		
 	}
 	
 	/**
@@ -192,8 +191,7 @@ public class OntologyData implements ChartData {
 	 */
 	@Override
 	public PieDataset getDataset() {
-		try {
-			// TODO: pre-process dataset generation and return only cached variables
+		try {			
 			DefaultPieDataset pieDataset = new DefaultPieDataset();
 			pieDataset.setGroup(new DatasetGroup(hierarchyLevel.getTitle()));
 
@@ -378,9 +376,8 @@ public class OntologyData implements ChartData {
 	 */
 	public void setHideUnknown(boolean hideUnknown) {
 		this.hideUnknown = hideUnknown;
-	}
+	}	
 	
-	// TODO: maybe re-factor to allow other types of charts, e.g. getChartType() returning enum members like PIE_CHART and BAR_CHART
 	public void setShowAsPie(boolean showAsPie) {
 		this.showAsPie = showAsPie;
 	}

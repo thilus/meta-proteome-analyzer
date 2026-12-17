@@ -2,7 +2,7 @@
 <bioml>
 	<note type="input" label="list path, default parameters">parameters.xml</note>
 	<note type="input" label="list path, taxonomy information">taxonomy.xml</note>
-	<note type="input" label="protein, taxon">P:\Temp\PFU\pfu_yeast.fasta</note>
-	<note type="input" label="spectrum, path">P:\Temp\PFU\Pyro_Velos.mgf</note>
-	<note type="input" label="output, path">P:\git\meta-proteome-analyzer\built\output\X!Tandem\Pyro_Velos_target.xml</note>
+	<note type="input" label="protein, taxon">C:\Users\t.muth\Documents\Coding\testdata\uniprot_sprot.fasta</note>
+	<note type="input" label="spectrum, path">C:\Users\t.muth\Documents\Coding\bioinformatics\meta-proteome-analyzer\test\de\mpa\resources\Test3000_9MM.mgf</note>
+	<note type="input" label="output, path">C:\Users\t.muth\Documents\Coding\bioinformatics\meta-proteome-analyzer\built\output\X!TandemTest3000_9MM_target.xml</note>
 </bioml>

@@ -374,14 +374,16 @@ public class DatabaseSearchSettingsPanel extends JPanel {
         int result = fc.showOpenDialog(this);
         if (result == JFileChooser.APPROVE_OPTION) {
             fastaFile = fc.getSelectedFile();
+			dbFormattingError = false;
             if (fastaFile.getName().indexOf(" ") != -1) {
                 renameFastaFileName(fastaFile);
             } else {
             	 fastaFileTtf.setText(fastaFile.getAbsolutePath());
             }
-            
             try {	
             	if (fastaFile.isFile()) {
+					GenericContainer.PeptideIndex = null;
+					GenericContainer.SpeciesIndex = null;
             		// Check whether decoy FASTA file already exists - if not: create one!
                 	decoyFastaFile = new File(fastaFile.getAbsolutePath().substring(0, fastaFile.getAbsolutePath().indexOf(".fasta")) + "_decoy.fasta");
                 	if (!decoyFastaFile.exists()) {
@@ -398,10 +400,20 @@ public class DatabaseSearchSettingsPanel extends JPanel {
             	dbFormattingError = true;
             	JXErrorPane.showDialog(ClientFrame.getInstance(), new ErrorInfo("Severe Error", e.getMessage(), null, null, e, ErrorLevel.SEVERE, null));
             }
-            if (fastaIndexFile.exists() && fastaFile.exists() && fastaFile.isFile() && !dbFormattingError) {
-            	processBtn.setEnabled(true);
-            }
         }
+		updateProcessButtonState();
+	}
+
+	private void updateProcessButtonState() {
+		processBtn.setEnabled(isSearchReady(
+				fastaFile, fastaIndexFile, GenericContainer.PeptideIndex != null, dbFormattingError));
+	}
+
+	static boolean isSearchReady(File fastaFile, File fastaIndexFile,
+			boolean peptideIndexAvailable, boolean dbFormattingError) {
+		return fastaFile != null && fastaFile.isFile()
+				&& fastaIndexFile != null && fastaIndexFile.isFile()
+				&& peptideIndexAvailable && !dbFormattingError;
 	}
 	
     private void renameFastaFileName(File file) {
@@ -538,10 +550,8 @@ public class DatabaseSearchSettingsPanel extends JPanel {
 				client.firePropertyChange("indeterminate", true, false);
 				client.firePropertyChange("new message", null, "LOADING PEPTIDE INDEX FINISHED");
 
-				if (GenericContainer.PeptideIndex != null && fastaIndexFile.exists() && fastaFile.exists() & !dbFormattingError) {
-					processBtn.setEnabled(true);
-				}
 			}
+			updateProcessButtonState();
 		}
 	}
 	
@@ -590,6 +600,7 @@ public class DatabaseSearchSettingsPanel extends JPanel {
 				client.firePropertyChange("indeterminate", true, false);
 				client.firePropertyChange("new message", null, "CREATING INDEX FASTA FILE FINISHED");
 			}
+			updateProcessButtonState();
 		}
 	}
 

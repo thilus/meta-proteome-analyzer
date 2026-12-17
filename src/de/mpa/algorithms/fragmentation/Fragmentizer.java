@@ -179,14 +179,10 @@ public class Fragmentizer {
             iMHH2O[charge - 1] = new FragmentIon((mh - oxygenMass - 2 * hydrogenMass + (charge - 1) * hydrogenMass) / charge, IonType.MHH2O_ION, 0, charge);
             iMHNH3[charge - 1] = new FragmentIon((mh - nitrogenMass - 3 * hydrogenMass + (charge - 1) * hydrogenMass) / charge, IonType.MHNH3_ION, 0, charge);
 
+            double bMass = 0.0;
+            double yResidueMass = 0.0;
             for (int i = 0; i < length; i++) {
-                double bMass = 0.0;
-                double yMass = 0.0;
-
-                // Each peptide mass is added to the b ion mass
-                for (int j = 0; j <= i; j++) {
-                    bMass += peptideMasses[j];
-                }
+                bMass += peptideMasses[i];
                 // Create an instance for each fragment ion
                 if (charge <= iPeptideCharge) {
                     iAIons[cptb] = new FragmentIon((bMass - oxygenMass - carbonMass + charge * hydrogenMass) / charge, IonType.A_ION, i + 1, charge);
@@ -199,11 +195,8 @@ public class Fragmentizer {
                     cptb++;
                 }
 
-                // Each peptide mass is added to the y ion mass, taking the reverse direction (from the C terminal end)
-                for (int j = 0; j <= i; j++) {
-                    yMass += peptideMasses[(length - 1) - j];
-                }
-                // Add two extra hydrogen on the N terminal end and one hydroxyl at the C terminal end
+                yResidueMass += peptideMasses[(length - 1) - i];
+                double yMass = yResidueMass;
                 yMass = yMass + c_termMass + hydrogenMass;
 
                 // Create an instance of the fragment y ion

@@ -1,6 +1,6 @@
 <?xml version="1.0"?>
 <bioml label="x! taxon-to-file matching list">
-	<taxon label="P:\Temp\PFU\pfu_yeast_decoy.fasta">
-		<file format="peptide" URL="P:\Temp\PFU\pfu_yeast_decoy.fasta" />
+	<taxon label="C:\Users\t.muth\Documents\Coding\testdata\uniprot_sprot_decoy.fasta">
+		<file format="peptide" URL="C:\Users\t.muth\Documents\Coding\testdata\uniprot_sprot_decoy.fasta" />
 	</taxon>
 </bioml>

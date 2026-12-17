@@ -2,7 +2,7 @@
 <bioml>
 	<note type="input" label="list path, default parameters">parameters.xml</note>
 	<note type="input" label="list path, taxonomy information">taxonomy_decoy.xml</note>
-	<note type="input" label="protein, taxon">P:\Temp\Yeast\uniprot-yeast_decoy.fasta</note>
-	<note type="input" label="spectrum, path">P:\Temp\Yeast\yeast.mgf</note>
-	<note type="input" label="output, path">P:\git\meta-proteome-analyzer\built\output\X!Tandem\yeast_decoy.xml</note>
+	<note type="input" label="protein, taxon">C:\Users\t.muth\Documents\Coding\testdata\uniprot_sprot_decoy.fasta</note>
+	<note type="input" label="spectrum, path">C:\Users\t.muth\Documents\Coding\bioinformatics\meta-proteome-analyzer\test\de\mpa\resources\Test3000_9MM.mgf</note>
+	<note type="input" label="output, path">C:\Users\t.muth\Documents\Coding\bioinformatics\meta-proteome-analyzer\built\output\X!TandemTest3000_9MM_decoy.xml</note>
 </bioml>

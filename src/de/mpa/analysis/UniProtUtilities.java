@@ -3,41 +3,48 @@ package de.mpa.analysis;
 import java.io.BufferedReader;
 import java.io.File;
 import java.io.FileReader;
+import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.net.URLEncoder;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.TreeMap;
+
+import org.apache.log4j.Logger;
 
 import de.mpa.client.Constants;
 import de.mpa.main.Starter;
 import uk.ac.ebi.kraken.interfaces.uniprot.UniProtEntry;
+import uk.ac.ebi.kraken.model.factories.DefaultUniProtFactory;
+import uk.ac.ebi.kraken.parser.UniProtParser;
+import uk.ac.ebi.kraken.parser.UniProtParserException;
 import uk.ac.ebi.kraken.interfaces.uniref.UniRefDatabaseType;
 import uk.ac.ebi.kraken.interfaces.uniref.UniRefEntry;
 import uk.ac.ebi.kraken.interfaces.uniref.member.UniRefRepresentativeMember;
 import uk.ac.ebi.uniprot.dataservice.client.Client;
-import uk.ac.ebi.uniprot.dataservice.client.QueryResult;
-import uk.ac.ebi.uniprot.dataservice.client.ServiceFactory;
-import uk.ac.ebi.uniprot.dataservice.client.uniprot.UniProtQueryBuilder;
-import uk.ac.ebi.uniprot.dataservice.client.uniprot.UniProtService;
 import uk.ac.ebi.uniprot.dataservice.client.uniref.UniRefService;
-import uk.ac.ebi.uniprot.dataservice.query.Query;
 
 /**
  * Class to access the EBI UniProt WebService.
  * @author T.Muth, A. Behne, R. Heyer
- * @date 19-12-2013
+ * @date 17-12-2026
  */
 public class UniProtUtilities {
 	
 	// Max clause count == BATCH SIZE is set to 1024
 	private static final int BATCH_SIZE = 100;
+	
+	private static final String UNIPROT_STREAM_URL = "https://rest.uniprot.org/uniprotkb/stream";
+	
+	private static final Logger log = Logger.getLogger(UniProtUtilities.class);
 	
 	/**
 	 * Enumeration holding ontology keywords.
@@ -214,45 +221,32 @@ public class UniProtUtilities {
 	public static Map<String, ReducedProteinData> retrieveProteinData(List<String> identifierList, boolean doUniRefRetrieval) throws Exception {
 		Map<String, ReducedProteinData> proteinData = new TreeMap<String, ReducedProteinData>();
 		
-		int maxClauseCount = BATCH_SIZE;
-		int maxBatchCount = identifierList.size() / maxClauseCount;		
-		for (int i = 0; i < maxBatchCount; i++) {
-			int startIndex = i * maxClauseCount;
-			int endIndex = (i + 1) * maxClauseCount - 1;
+		for (int startIndex = 0; startIndex < identifierList.size(); startIndex += BATCH_SIZE) {
+			int endIndex = Math.min(startIndex + BATCH_SIZE, identifierList.size());
 			List<String> shortList = new ArrayList<String>(identifierList.subList(startIndex, endIndex));
-			startIndex = endIndex + 1;
 			queryUniProtEntriesByIdentifiers(shortList, proteinData, doUniRefRetrieval);
-			shortList.clear();
 		}
-		queryUniProtEntriesByIdentifiers(new ArrayList<String>(identifierList.subList(maxBatchCount * maxClauseCount, identifierList.size())), proteinData, doUniRefRetrieval);
 		
 		return proteinData;
 	}
 	
 	/**
 	 * Queries the UniProt entries by identifiers.
+	 * The entries are downloaded as flat files from the UniProt REST API and parsed individually, so that a
+	 * single entry which cannot be parsed is skipped instead of failing the whole batch.
 	 * @param accessions {@link List} of UniProt identifiers.
 	 * @param uniprotEntries {@link Map} of UniProt entries.
 	 */
 	private static void queryUniProtEntriesByIdentifiers(List<String> accessions, Map<String, ReducedProteinData> uniprotEntries, boolean doUniRefRetrieval) throws Exception {
 		
-	    ServiceFactory serviceFactoryInstance = Client.getServiceFactoryInstance();
-
-	    // UniProtService
-	    UniProtService uniprotService = serviceFactoryInstance.getUniProtQueryService();
-	    uniprotService.start();
-	    
 	    // UniRefService
-	    UniRefService unirefService = serviceFactoryInstance.getUniRefQueryService();
-	    unirefService.start();
+	    UniRefService unirefService = null;
+	    if (doUniRefRetrieval) {
+	    	unirefService = Client.getServiceFactoryInstance().getUniRefQueryService();
+	    	unirefService.start();
+	    }
 		
-		Set<String> set = new HashSet<>(accessions); 
-		Query query = UniProtQueryBuilder.accessions(set);
-		QueryResult<UniProtEntry> entries = uniprotService.getEntries(query);
-	    
-		while (entries.hasNext()) {
-			
-			UniProtEntry entry = entries.next();
+		for (UniProtEntry entry : downloadEntries(accessions)) {
 			ReducedProteinData proteinData;			
 			String accession = entry.getPrimaryUniProtAccession().getValue();
 			if (doUniRefRetrieval) {
@@ -272,6 +266,65 @@ public class UniProtUtilities {
 			}
 			uniprotEntries.put(accession, proteinData);
 		}	
+	}
+	
+	/**
+	 * Downloads UniProtKB entries as flat files from the UniProt REST API and parses them one by one.
+	 * Feature (FT) and cross-reference (DR) lines are dropped before parsing, except for KEGG orthology (KO) references:
+	 * the bundled parser cannot handle the current ligand-based BINDING features or newer database types
+	 * (e.g. AlphaFoldDB, NCBIfam), and only KO references are used by this application.
+	 * Entries which still cannot be parsed are logged and skipped.
+	 * @param accessions {@link List} of UniProt identifiers.
+	 * @return {@link List} of parsed UniProt entries.
+	 */
+	private static List<UniProtEntry> downloadEntries(List<String> accessions) throws IOException {
+		List<UniProtEntry> entries = new ArrayList<UniProtEntry>();
+		if (accessions.isEmpty()) {
+			return entries;
+		}
+		StringBuilder query = new StringBuilder();
+		for (String accession : new LinkedHashSet<String>(accessions)) {
+			if (query.length() > 0) {
+				query.append(" OR ");
+			}
+			query.append("accession:").append(accession);
+		}
+		URL url = new URL(UNIPROT_STREAM_URL + "?format=txt&query=" + URLEncoder.encode(query.toString(), "UTF-8"));
+		HttpURLConnection connection = (HttpURLConnection) url.openConnection();
+		connection.setConnectTimeout(30000);
+		connection.setReadTimeout(120000);
+		if (connection.getResponseCode() != HttpURLConnection.HTTP_OK) {
+			throw new IOException("UniProt query failed with HTTP status " + connection.getResponseCode() + ": " + connection.getResponseMessage());
+		}
+		try (BufferedReader reader = new BufferedReader(new InputStreamReader(connection.getInputStream(), "UTF-8"))) {
+			StringBuilder entryText = new StringBuilder();
+			String line;
+			while ((line = reader.readLine()) != null) {
+				if (line.startsWith("FT   ") || (line.startsWith("DR   ") && !line.startsWith("DR   KO;"))) {
+					continue;
+				}
+				entryText.append(line).append('\n');
+				if (line.startsWith("//")) {
+					parseEntry(entryText.toString(), entries);
+					entryText.setLength(0);
+				}
+			}
+		} finally {
+			connection.disconnect();
+		}
+		return entries;
+	}
+	
+	/**
+	 * Parses a single flat file entry and adds it to the list. Parsing errors are logged.
+	 */
+	private static void parseEntry(String entryText, List<UniProtEntry> entries) {
+		try {
+			entries.add(UniProtParser.parse(entryText, DefaultUniProtFactory.getInstance()));
+		} catch (RuntimeException | UniProtParserException e) {
+			String firstLine = entryText.substring(0, Math.max(0, entryText.indexOf('\n')));
+			log.warn("Skipping UniProt entry which could not be parsed (" + firstLine + "): " + e);
+		}
 	}
 
 	/**

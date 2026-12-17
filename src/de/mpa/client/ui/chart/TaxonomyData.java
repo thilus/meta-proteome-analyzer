@@ -287,16 +287,10 @@ public class TaxonomyData implements ChartData {
 			}
 //			res.addAll(peptideHit.getProteinHits());
 		} else if (taxonomic instanceof SpectrumMatch) {
-			// find match inside all peptides, add corresponding parent proteins
-			Collection<? extends Hit> hits = this.hierarchyMap.get(HierarchyLevel.PEPTIDE_LEVEL);
-			for (Hit hit : hits) {
-				PeptideHit peptideHit = (PeptideHit) hit;
-				for (SpectrumMatch match : peptideHit.getSpectrumMatches()) {
-					if (match.equals(hit)) {
-						res.addAll(getProteinHits(peptideHit));
-						break;
-					}
-				}
+			// Spectrum matches keep direct links to their peptide hits.
+			SpectrumMatch spectrumMatch = (SpectrumMatch) taxonomic;
+			for (PeptideHit peptideHit : spectrumMatch.getPeptideHits()) {
+				res.addAll(getProteinHits(peptideHit));
 			}
 		} else {
 			// if we got here something went terribly wrong!

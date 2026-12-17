@@ -6,8 +6,10 @@ import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.regex.Pattern;
 
 public class StandardIndex {
+	private static final Pattern TRYPSIN_CLEAVAGE_PATTERN = Pattern.compile("(?<=[RK])(?!P)");
 	
 	/**
 	 * FASTA protein database.
@@ -43,35 +45,32 @@ public class StandardIndex {
 	 */
 	protected List<String> performTrypticCleavage(String proteinSequence, int minLength, int maxLength) {
 		// Cleavage rules for tryptic digestion
-		String[] cleavagesPeptides = proteinSequence.split("(?<=[RK])(?!=[P])");
-		String first = cleavagesPeptides[0].substring(1);
-		List<String> list = new ArrayList<>(Arrays.asList(cleavagesPeptides));
+		String[] cleavedPeptides = TRYPSIN_CLEAVAGE_PATTERN.split(proteinSequence);
+		String first = cleavedPeptides[0].substring(1);
+		List<String> peptideFragments = new ArrayList<>(Arrays.asList(cleavedPeptides));
 		
 		// Add peptide with removed methionine.
-		list.add(first);
-		if (cleavagesPeptides.length > 1) {
-			String second = cleavagesPeptides[1];
-			list.add(second);
+		peptideFragments.add(first);
+		if (cleavedPeptides.length > 1) {
+			peptideFragments.add(cleavedPeptides[1]);
 		}
-		cleavagesPeptides = new String[list.size()];
-		list.toArray(cleavagesPeptides);
 		
 	    Set<String> peptides = new HashSet<String>();
 		// Iterate the digested peptides.
-		for (int i = 0; i < cleavagesPeptides.length; i++) {
-			if (cleavagesPeptides[i].length()>=minLength && cleavagesPeptides[i].length()<=maxLength) {
-				peptides.add(cleavagesPeptides[i]);
+		for (String peptide : peptideFragments) {
+			if (peptide.length() >= minLength && peptide.length() <= maxLength) {
+				peptides.add(peptide);
 			}
 		}
 		
 		// Loop of missed cleavages (mc)
 		for (int mc = 1; mc <= nMissedCleavages; mc++) {
-			for (int i = 0; i < cleavagesPeptides.length-mc; i++) {
+			for (int i = 0; i < peptideFragments.size() - mc; i++) {
 				// Build a concatenated sequences from neighbours
-				StringBuilder builder = new StringBuilder(cleavagesPeptides[i]);
+				StringBuilder builder = new StringBuilder(peptideFragments.get(i));
 				
 				for (int j = 1; j <= mc; j++) {
-					builder.append(cleavagesPeptides[i+j]);
+					builder.append(peptideFragments.get(i + j));
 					String newSequence = builder.toString();
 					if (newSequence.length()>=minLength &&	newSequence.length()<=maxLength) {
 						peptides.add(newSequence);

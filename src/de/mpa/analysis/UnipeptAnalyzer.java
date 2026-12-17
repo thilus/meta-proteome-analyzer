@@ -2,7 +2,6 @@ package de.mpa.analysis;
 
 import de.mpa.client.model.dbsearch.PeptideHit;
 
-import java.awt.*;
 import java.io.File;
 import java.io.FileWriter;
 import java.io.IOException;

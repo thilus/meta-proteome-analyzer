@@ -10,8 +10,10 @@ import org.jfree.data.general.DatasetChangeListener;
 import org.jfree.data.general.PieDataset;
 
 /**
- * TODO: API
- * 
+ * Adapter that exposes a {@link PieDataset} as a one-row
+ * {@link CategoryDataset}. Pie keys become category column keys and all
+ * pie values are placed in the single "items" row.
+ *
  * @author A. Behne
  */
 public class PieToCategoryDataset extends AbstractDataset implements
