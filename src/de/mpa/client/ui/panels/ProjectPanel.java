@@ -28,11 +28,10 @@ import org.jdesktop.swingx.error.ErrorLevel;
 
 import com.jgoodies.forms.factories.CC;
 import com.jgoodies.forms.layout.FormLayout;
-import com.thoughtworks.xstream.XStream;
-
 import de.mpa.client.Constants;
 import de.mpa.client.model.FileExperiment;
 import de.mpa.client.model.FileProject;
+import de.mpa.client.model.ProjectXml;
 import de.mpa.client.model.dbsearch.DbSearchResult;
 import de.mpa.client.ui.ClientFrame;
 import de.mpa.client.ui.ClientFrameMenuBar;
@@ -669,7 +668,7 @@ public class ProjectPanel extends JPanel {
 			
 			File projectsFile = Constants.getProjectsFile();
 			if (projectsFile.exists()) {
-				projects = (List<FileProject>) new XStream().fromXML(projectsFile);
+				projects = (List<FileProject>) ProjectXml.create().fromXML(projectsFile);
 				
 				long projectCounter = 1;
 				long experimentCounter = 1;

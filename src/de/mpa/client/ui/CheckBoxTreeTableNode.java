@@ -388,10 +388,9 @@ public class CheckBoxTreeTableNode extends DefaultMutableTreeTableNode {
 
 	final class PostorderEnumeration implements Enumeration<TreeNode> {
         protected TreeNode root;
-        protected Enumeration<TreeNode> children;
+        protected Enumeration<? extends TreeNode> children;
         protected Enumeration<TreeNode> subtree;
 
-        @SuppressWarnings("unchecked")
 		public PostorderEnumeration(TreeNode rootNode) {
             super();
             root = rootNode;
@@ -427,9 +426,8 @@ public class CheckBoxTreeTableNode extends DefaultMutableTreeTableNode {
 	final class PreorderEnumeration implements Enumeration<TreeNode> {
 		TreeNode next;
 
-		Stack<Enumeration<TreeNode>> childrenEnums = new Stack<Enumeration<TreeNode>>();
+		Stack<Enumeration<? extends TreeNode>> childrenEnums = new Stack<Enumeration<? extends TreeNode>>();
 
-		@SuppressWarnings("unchecked")
 		public PreorderEnumeration(TreeNode node) {
 			next = node;
 			childrenEnums.push(node.children());
@@ -443,16 +441,15 @@ public class CheckBoxTreeTableNode extends DefaultMutableTreeTableNode {
 			if (next == null)
 				throw new NoSuchElementException("No more elements left.");
 			TreeNode current = next;
-			Enumeration children = (Enumeration) childrenEnums.peek();
+			Enumeration<? extends TreeNode> children = childrenEnums.peek();
 
 			next = traverse(children);
 			return current;
 		}
 
-		@SuppressWarnings("unchecked")
-		private TreeNode traverse(Enumeration children) {
+		private TreeNode traverse(Enumeration<? extends TreeNode> children) {
 			if (children.hasMoreElements()) {
-				TreeNode child = (TreeNode) children.nextElement();
+				TreeNode child = children.nextElement();
 				childrenEnums.push(child.children());
 				return child;
 			}
@@ -461,7 +458,7 @@ public class CheckBoxTreeTableNode extends DefaultMutableTreeTableNode {
 			if (childrenEnums.isEmpty())
 				return null;
 			else {
-				return traverse((Enumeration) childrenEnums.peek());
+				return traverse(childrenEnums.peek());
 			}
 		}
 	}

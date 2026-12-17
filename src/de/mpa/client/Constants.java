@@ -21,7 +21,7 @@ import java.util.Map.Entry;
 import javax.swing.UIManager;
 import javax.swing.filechooser.FileFilter;
 
-import com.thoughtworks.xstream.XStream;
+import de.mpa.client.model.ProjectXml;
 
 import de.mpa.analysis.UniProtUtilities.TaxonomyRank;
 import de.mpa.analysis.taxonomy.TaxonomyNode;
@@ -51,12 +51,12 @@ public class Constants {
 	/**
 	 * The application version number.
 	 */
-	public final static String VER_NUMBER = "1.9.1";
+	public final static String VER_NUMBER = "2.1.0";
 	
 	/**
 	 * The application version date.
 	 */
-	public final static String VER_DATE = "07/2019";
+	public final static String VER_DATE = "12/2026";
 	
 	/**
 	 * The client frame minimum width in pixels.
@@ -222,7 +222,7 @@ public class Constants {
 		}
 		if (!projectsFile.exists()) {
 			// create new projects file
-			new XStream().toXML(new ArrayList<FileProject>(), new BufferedOutputStream(new FileOutputStream(projectsFile)));
+			ProjectXml.create().toXML(new ArrayList<FileProject>(), new BufferedOutputStream(new FileOutputStream(projectsFile)));
 		}
 		return projectsFile;
 	}

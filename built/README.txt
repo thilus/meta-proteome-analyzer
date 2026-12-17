@@ -3,7 +3,8 @@
     MetaProteomeAnalyzer Portable
    =============================
 	
-   In order start the application, please make sure that you have Java 1.7 installed.
+   The application is built targeting Java 8. Compatibility with newer Java
+   versions has not yet been verified.
    To check your current java version, please type in any console:
    java -version
    
@@ -18,7 +19,7 @@
    (Replace X.Y.Z with the MetaProteomeAnalyzer Portable version number.)
 
    Please make sure to have enough memory on your machine. 2 GB should be enough for the application.
-   The memory can be changed by the -Xmx argument in the mpa-viewer.bat and mpa-viewer.sh file,
+   The memory can be changed by the -Xmx argument in the mpa-portable.bat and mpa-portable.sh files,
    the default it set to -Xmx3000m (for 3 GB RAM).
 
    ===============================

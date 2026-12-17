@@ -19,8 +19,6 @@ import org.jdesktop.swingx.JXErrorPane;
 import org.jdesktop.swingx.error.ErrorInfo;
 import org.jdesktop.swingx.error.ErrorLevel;
 
-import com.thoughtworks.xstream.XStream;
-
 import de.mpa.analysis.UniProtUtilities.TaxonomyRank;
 import de.mpa.analysis.taxonomy.TaxonomyNode;
 import de.mpa.analysis.taxonomy.TaxonomyUtils;
@@ -517,7 +515,7 @@ public class FileExperiment implements ProjectExperiment {
 				searchResult = null;
 				
 				List<FileProject> projects = ClientFrame.getInstance().getProjectPanel().getProjects();
-				new XStream().toXML(projects, new BufferedOutputStream(new FileOutputStream(Constants.getProjectsFile())));
+				ProjectXml.create().toXML(projects, new BufferedOutputStream(new FileOutputStream(Constants.getProjectsFile())));
 			} catch (Exception e) {
 				JXErrorPane.showDialog(ClientFrame.getInstance(), new ErrorInfo("Severe Error", e.getMessage(), null, null, e, ErrorLevel.SEVERE, null));
 			}

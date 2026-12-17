@@ -41,7 +41,16 @@ public class Starter {
 	/**
 	 * Flag denoting whether the application is in jar export mode.
 	 */
-	private static boolean jarExport = false;
+	private static final boolean jarExport = detectJarExport();
+
+	private static boolean detectJarExport() {
+		try {
+			return Starter.class.getProtectionDomain().getCodeSource().getLocation()
+					.getPath().toLowerCase().endsWith(".jar");
+		} catch (RuntimeException e) {
+			return false;
+		}
+	}
 	
 	/**
 	 * This method sets the look&feel for the application.
@@ -54,12 +63,14 @@ public class Starter {
 				themesFolder = new File(Constants.THEME_FOLDER);
 			} else {
 				URL url = ClassLoader.getSystemResource(Constants.THEME_FOLDER);
-				themesFolder = new File(url.toURI());
+				themesFolder = (url != null && "file".equals(url.getProtocol()))
+						? new File(url.toURI()) : new File(Constants.THEME_FOLDER);
 			}
 			
 			List<UITheme> themes = new ArrayList<UITheme>();
 			UITheme defaultTheme = null;
-			for (File themeFile : themesFolder.listFiles()) {
+			File[] themeFiles = themesFolder.listFiles();
+			for (File themeFile : (themeFiles != null) ? themeFiles : new File[0]) {
 				if (themeFile.getName().endsWith(".theme")) {
 					UITheme theme = new UITheme(themeFile);
 					if (Constants.DEFAULT_THEME_NAME.equals(theme.getTitle())) {

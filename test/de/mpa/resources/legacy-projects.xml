@@ -1,0 +1,55 @@
+<list>
+  <de.mpa.client.model.FileProject>
+    <id>1</id>
+    <title>Project</title>
+    <creationDate>1970-01-01 00:00:00.0 UTC</creationDate>
+    <properties class="linked-hash-map"/>
+    <experiments>
+      <de.mpa.client.model.FileExperiment>
+        <id>2</id>
+        <title>Experiment</title>
+        <creationDate>1970-01-01 00:00:00.0 UTC</creationDate>
+        <properties class="linked-hash-map"/>
+        <project reference="../../.."/>
+        <searchResult>
+          <raw>true</raw>
+          <projectTitle>Project</projectTitle>
+          <experimentTitle>Experiment</experimentTitle>
+          <fastaDB>database.fasta</fastaDB>
+          <searchDate>1970-01-01 00:00:00.0 UTC</searchDate>
+          <metaProteins serialization="custom">
+            <unserializable-parents/>
+            <list>
+              <default><size>1</size></default>
+              <int>1</int>
+              <de.mpa.client.model.dbsearch.ProteinHit>
+                <selected>true</selected>
+                <accession>ACC</accession>
+                <description>description</description>
+                <identity>100.0</identity>
+                <molWeight>-1.0</molWeight>
+                <pI>-1.0</pI>
+                <peptideHits class="linked-hash-map"/>
+                <specCount>-1</specCount>
+                <sequence>SEQ</sequence>
+                <coverage>-1.0</coverage>
+                <experimentIDs><long>1</long></experimentIDs>
+              </de.mpa.client.model.dbsearch.ProteinHit>
+            </list>
+            <de.mpa.client.model.dbsearch.ProteinHitList>
+              <default>
+                <hasChanged>false</hasChanged>
+                <matchSet class="sorted-set"/>
+                <peptideSet class="sorted-set"/>
+                <proteinSet class="sorted-set">
+                  <de.mpa.client.model.dbsearch.ProteinHit reference="../../../../list/de.mpa.client.model.dbsearch.ProteinHit"/>
+                </proteinSet>
+              </default>
+            </de.mpa.client.model.dbsearch.ProteinHitList>
+          </metaProteins>
+          <totalSpectra>0</totalSpectra>
+        </searchResult>
+      </de.mpa.client.model.FileExperiment>
+    </experiments>
+  </de.mpa.client.model.FileProject>
+</list>

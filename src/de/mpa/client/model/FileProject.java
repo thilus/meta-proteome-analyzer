@@ -12,8 +12,6 @@ import org.jdesktop.swingx.JXErrorPane;
 import org.jdesktop.swingx.error.ErrorInfo;
 import org.jdesktop.swingx.error.ErrorLevel;
 
-import com.thoughtworks.xstream.XStream;
-
 import de.mpa.client.Constants;
 import de.mpa.client.ui.ClientFrame;
 
@@ -146,7 +144,7 @@ public class FileProject implements ProjectExperiment {
 			List<FileProject> projects = ClientFrame.getInstance().getProjectPanel().getProjects();
 			projects.add(this);
 			
-			new XStream().toXML(projects, new BufferedOutputStream(new FileOutputStream(Constants.getProjectsFile())));
+			ProjectXml.create().toXML(projects, new BufferedOutputStream(new FileOutputStream(Constants.getProjectsFile())));
 		} catch (Exception e) {
 			JXErrorPane.showDialog(ClientFrame.getInstance(),
 					new ErrorInfo("Severe Error", e.getMessage(), null, null, e, ErrorLevel.SEVERE, null));
@@ -161,7 +159,7 @@ public class FileProject implements ProjectExperiment {
 		
 			List<FileProject> projects = ClientFrame.getInstance().getProjectPanel().getProjects();
 			
-			new XStream().toXML(projects, new BufferedOutputStream(new FileOutputStream(Constants.getProjectsFile())));
+			ProjectXml.create().toXML(projects, new BufferedOutputStream(new FileOutputStream(Constants.getProjectsFile())));
 		} catch (Exception e) {
 			JXErrorPane.showDialog(ClientFrame.getInstance(),
 					new ErrorInfo("Severe Error", e.getMessage(), null, null, e, ErrorLevel.SEVERE, null));
@@ -173,7 +171,7 @@ public class FileProject implements ProjectExperiment {
 			List<FileProject> projects = ClientFrame.getInstance().getProjectPanel().getProjects();
 			projects.remove(this);
 			
-			new XStream().toXML(projects, new BufferedOutputStream(new FileOutputStream(Constants.getProjectsFile())));
+			ProjectXml.create().toXML(projects, new BufferedOutputStream(new FileOutputStream(Constants.getProjectsFile())));
 		} catch (Exception e) {
 			JXErrorPane.showDialog(ClientFrame.getInstance(),
 					new ErrorInfo("Severe Error", e.getMessage(), null, null, e, ErrorLevel.SEVERE, null));

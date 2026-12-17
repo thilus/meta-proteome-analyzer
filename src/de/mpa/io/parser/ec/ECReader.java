@@ -388,7 +388,6 @@ public class ECReader {
 	 * @param identifier
 	 * @return
 	 */
-	@SuppressWarnings("unchecked")
 	private static ECNode getNode(ECNode parent, String identifier) {
 		short[] ecNums = ECReader.toArray(identifier);
 		int depth = parent.getLevel() + 1;
@@ -396,9 +395,9 @@ public class ECReader {
 			// set out-of-depth levels to zero
 			short[] ecTmp = Arrays.copyOf(Arrays.copyOf(ecNums, i), 4);
 			String idTmp = ECReader.toString(ecTmp);
-			Enumeration<ECNode> children = parent.children();
+			Enumeration<?> children = parent.children();
 			while (children.hasMoreElements()) {
-				ECNode child = children.nextElement();
+				ECNode child = (ECNode) children.nextElement();
 				if (child.getIdentifier().equals(idTmp)) {
 					parent = child;
 					break;

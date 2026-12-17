@@ -1,2 +1,3 @@
-#!/bin/sh 
-java -jar -Xmx3000m -XX:+UseConcMarkSweepGC mpa-portable-1.9.0.jar
+#!/bin/sh
+cd -- "$(dirname -- "$0")" || exit 1
+exec java -Xmx3000m -jar "mpa-portable-${project.version}.jar"

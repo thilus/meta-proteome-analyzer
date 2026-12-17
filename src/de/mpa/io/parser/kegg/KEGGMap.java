@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.Enumeration;
 import java.util.LinkedHashMap;
 import java.util.List;
+import javax.swing.tree.TreeNode;
 
 /**
  * Generic map implementation for mapping the leaves of a KEGG tree hierarchy to
@@ -30,12 +31,11 @@ public class KEGGMap extends LinkedHashMap<Object, List<KEGGNode>> {
 	/**
 	 * Maps all leaf nodes to their name string.
 	 */
-	@SuppressWarnings("unchecked")
 	protected void mapLeaves() {
 		// iterate all tree nodes
-		Enumeration<KEGGNode> dfe = root.depthFirstEnumeration();
+		Enumeration<TreeNode> dfe = root.depthFirstEnumeration();
 		while (dfe.hasMoreElements()) {
-			KEGGNode child = dfe.nextElement();
+			KEGGNode child = (KEGGNode) dfe.nextElement();
 			// only leaf nodes are of interest
 			if (child.isLeaf()) {
 				// extract key

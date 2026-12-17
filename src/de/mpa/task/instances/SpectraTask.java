@@ -7,8 +7,8 @@ import java.util.List;
 import org.apache.log4j.Logger;
 
 import de.mpa.io.GenericContainer;
-import de.mpa.io.MascotGenericFile;
 import de.mpa.io.MascotGenericFileReader;
+import de.mpa.io.MascotGenericFileReader.LoadMode;
 import de.mpa.task.Task;
 
 public class SpectraTask extends Task {
@@ -40,14 +40,14 @@ public class SpectraTask extends Task {
 				long spectrumCounter = 0;
 				client.firePropertyChange("resetcur", -1L, file.length());
 				
-				reader = new MascotGenericFileReader(file);
-				// Get all spectra from the reader.
-				List<MascotGenericFile> spectra = reader.getSpectrumFiles(false);
+				reader = new MascotGenericFileReader(file, LoadMode.NONE);
+				// Index spectrum positions and titles without parsing peaks.
+				reader.index();
 				
-				// Iterate over all spectra.
-				for (MascotGenericFile mgf : spectra) {
+				// Iterate over all spectrum titles.
+				for (String rawTitle : reader.getSpectrumTitles()) {
 					// The filename, remove leading and trailing whitespace.
-					String title = mgf.getTitle().trim();
+					String title = rawTitle.trim();
 					
 					// Fill the cache maps
 					GenericContainer.SpectrumId2TitleMap.put(++spectrumCounter, title);

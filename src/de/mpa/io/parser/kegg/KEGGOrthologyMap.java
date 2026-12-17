@@ -2,6 +2,7 @@ package de.mpa.io.parser.kegg;
 
 import java.util.Enumeration;
 import java.util.List;
+import javax.swing.tree.TreeNode;
 
 /**
  * Specific map implementation for mapping the leaves of the KEGG Orthology tree
@@ -22,12 +23,11 @@ public class KEGGOrthologyMap extends KEGGMap {
 	}
 
 	@Override
-	@SuppressWarnings("unchecked")
 	protected void mapLeaves() {
 		// iterate all tree nodes
-		Enumeration<KEGGOrthologyNode> dfe = this.getRoot().depthFirstEnumeration();
+		Enumeration<TreeNode> dfe = this.getRoot().depthFirstEnumeration();
 		while (dfe.hasMoreElements()) {
-			KEGGOrthologyNode child = dfe.nextElement();
+			KEGGOrthologyNode child = (KEGGOrthologyNode) dfe.nextElement();
 			// only leaf nodes are of interest
 			if (child.isLeaf()) {
 				// extract K number

@@ -170,6 +170,19 @@ public class FilePanel extends JPanel implements Busyable {
 		addFromFileBtn = new JButton("Add Spectrum File(s)...");
 		// button for downloading and appending mgf files from remote DB 
 		spectrumTableCbx = new JCheckBox("Spectrum Table Enabled");
+		spectrumTableCbx.addActionListener(new java.awt.event.ActionListener() {
+			@Override
+			public void actionPerformed(java.awt.event.ActionEvent evt) {
+				// show or hide the table contents of already indexed files
+				if (spectrumTableCbx.isSelected() && selectedFile != null
+						&& GenericContainer.MGFReaders.get(selectedFile.getAbsolutePath()) != null) {
+					spectraTable.setModel(new SpectrumTableModel(selectedFile));
+				} else {
+					spectraTable.setModel(new SpectrumTableModel());
+				}
+				setSpectrumTableProperties();
+			}
+		});
 		
 		// button to reset file tree contents
 		clearBtn = new JButton("Clear");
@@ -365,11 +378,18 @@ public class FilePanel extends JPanel implements Busyable {
 	 * Method to refresh the spectrum viewer panel.
 	 */
 	protected void refreshSpectrumPanel() {
+		int row = spectraTable.getSelectedRow();
+		if (row < 0 || selectedFile == null) {
+			return;
+		}
 		try {
 			SpectrumPanel specPnl = null;
 			MascotGenericFileReader reader = GenericContainer.MGFReaders.get(selectedFile.getAbsolutePath());
+			if (reader == null) {
+				return;
+			}
 			
-			MascotGenericFile mgf = reader.loadSpectrum(spectraTable.getSelectedRow());
+			MascotGenericFile mgf = reader.loadSpectrum(spectraTable.convertRowIndexToModel(row));
 			if (mgf != null) {
 				specPnl = new SpectrumPanel(mgf, false);
 				specPnl.setBorder(UIManager.getBorder("ScrollPane.border"));
@@ -534,17 +554,18 @@ public class FilePanel extends JPanel implements Busyable {
 			jobManager.run();
 			selectedFile = filesList.get(0);
 			this.specCount = GenericContainer.numberTotalSpectra;
-			
-			if (spectrumTableCbx.isSelected()) {
-		        spectraTable.setModel(new SpectrumTableModel(selectedFile));
-		        setSpectrumTableProperties();
-			}
 			return true;
 		}
 		
 		@Override
 		protected void done() {
 			try {
+				// Update table on the event dispatch thread
+				if (spectrumTableCbx.isSelected() && selectedFile != null) {
+					spectraTable.setModel(new SpectrumTableModel(selectedFile));
+					setSpectrumTableProperties();
+				}
+				
 				// check result value
 				if (this.get().booleanValue()) {
 					Client.getInstance().firePropertyChange("new message", null, "READING SPECTRUM FILE(S) FINISHED");
@@ -556,11 +577,6 @@ public class FilePanel extends JPanel implements Busyable {
 					nextBtn.setEnabled(true);
 				} else {
 					Client.getInstance().firePropertyChange("new message", null, "READING SPECTRUM FILE(S) ABORTED");
-				}
-				
-				// Update table
-				if (spectrumTableCbx.isSelected()) {
-					((DefaultTableModel) spectraTable.getModel()).fireTableDataChanged();
 				}
 				
 				// stop appearing busy

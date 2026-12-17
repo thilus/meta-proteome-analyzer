@@ -4,7 +4,9 @@ import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
 import java.io.BufferedReader;
 import java.io.File;
+import java.io.FileInputStream;
 import java.io.FileReader;
+import java.io.InputStream;
 import java.io.IOException;
 import java.io.RandomAccessFile;
 import java.util.ArrayList;
@@ -89,7 +91,10 @@ public class MascotGenericFileReader extends InputFileReader {
 			@Override
 			public void propertyChange(PropertyChangeEvent pce) {
 				if (pce.getPropertyName() == "progress") {
-					Client.getInstance().firePropertyChange("progress", pce.getOldValue(), pce.getNewValue());
+					Client client = Client.getInstance();
+					if (client != null) {
+						client.firePropertyChange("progress", pce.getOldValue(), pce.getNewValue());
+					}
 				}
 			}
 		});
@@ -167,7 +172,7 @@ public class MascotGenericFileReader extends InputFileReader {
                     tempComments.append(line + "\n");
                 } else {
                     // Spectrum comment. Start a new Spectrum!
-                	Client.getInstance().firePropertyChange("progress", oldPos, newPos);
+                	fireProgressMade(oldPos, newPos);
                     this.spectrumPositions.add(oldPos);
                     inSpectrum = true;
                     spectrum.append(line + "\n");
@@ -199,7 +204,7 @@ public class MascotGenericFileReader extends InputFileReader {
                 }
             } else if (line.startsWith("BEGIN")) {
                 // If we're not in a spectrum, see if the line is 'BEGIN IONS', which marks the begin of a spectrum!
-            	Client.getInstance().firePropertyChange("progress", oldPos, newPos);
+            	fireProgressMade(oldPos, newPos);
                 this.spectrumPositions.add(oldPos);
                 inSpectrum = true;
                 spectrum.append(line + "\n");
@@ -222,7 +227,7 @@ public class MascotGenericFileReader extends InputFileReader {
         }
 
         // Fire final progress event
-        Client.getInstance().firePropertyChange("progress", -1L, newPos);
+        fireProgressMade(-1L, newPos);
     }
     
     /**
@@ -353,6 +358,130 @@ public class MascotGenericFileReader extends InputFileReader {
         // Fire final progress event
         fireProgressMade(oldPos, newPos);
 	}
+    
+    /**
+     * Titles of all complete spectra found by {@link #index()}.
+     */
+    private List<String> spectrumTitles;
+
+    /**
+     * Returns the spectrum titles collected by {@link #index()}.
+     * @return the titles in file order, or <code>null</code> if the file has not been indexed.
+     */
+    public List<String> getSpectrumTitles() {
+    	return spectrumTitles;
+    }
+
+    /**
+     * Quickly indexes the file in a single buffered pass, storing the byte
+     * offsets and titles of all spectra without parsing any peaks. Offsets
+     * and titles are equivalent to those produced by {@link #load()}.
+     * 
+     * @throws java.io.IOException when the file could not be read.
+     */
+    public void index() throws IOException {
+    	spectrumPositions = new ArrayList<Long>();
+    	spectrumTitles = new ArrayList<String>();
+    	
+    	final int bufSize = 1 << 16;
+    	final long progressStep = 1L << 20;
+    	byte[] buf = new byte[bufSize];
+    	byte[] line = new byte[256];
+    	int lineLen = 0;
+    	long lineStart = 0L;
+    	long pos = 0L;
+    	long lastProgress = 0L;
+    	int lineCounter = 0;
+    	boolean inSpectrum = false;
+    	String title = null;
+    	
+    	InputStream is = new FileInputStream(file);
+    	try {
+    		int read;
+    		boolean eof = false;
+    		while (!eof) {
+    			read = is.read(buf);
+    			if (read < 0) {
+    				// Flush a last line lacking a terminating newline
+    				read = 1;
+    				buf[0] = '\n';
+    				eof = true;
+    				if (lineLen == 0) {
+    					break;
+    				}
+    			}
+    			for (int i = 0; i < read; i++) {
+    				byte b = buf[i];
+    				pos++;
+    				if (b != '\n') {
+    					if (lineLen == line.length) {
+    						line = java.util.Arrays.copyOf(line, lineLen * 2);
+    					}
+    					line[lineLen++] = b;
+    					continue;
+    				}
+    				// Complete line found, determine its trimmed extent
+    				lineCounter++;
+    				int start = 0, end = lineLen;
+    				while (start < end && line[start] <= ' ') start++;
+    				while (end > start && line[end - 1] <= ' ') end--;
+    				int len = end - start;
+    				
+    				if (len == 0 || (lineCounter == 1 && startsWith(line, start, end, "CHARGE"))) {
+    					// skip empty lines and file-level charge statement
+    				} else if (!inSpectrum && line[start] == '#') {
+    					int s = start;
+    					while (s < end && line[s] == '#') s++;
+    					// Only a non-empty comment not starting with whitespace opens a spectrum
+    					if (s < end && line[s] > ' ') {
+    						spectrumPositions.add(lineStart);
+    						inSpectrum = true;
+    						title = null;
+    					}
+    				} else if (inSpectrum) {
+    					if (startsWith(line, start, end, "END")) {
+    						inSpectrum = false;
+    						spectrumTitles.add((title != null) ? title
+    								: createSpectrumFilename(spectrumTitles.size() + 1));
+    					} else if (title == null && startsWith(line, start, end, "TITLE")) {
+    						int eq = start;
+    						while (eq < end && line[eq] != '=') eq++;
+    						if (eq < end) {
+    							title = new String(line, eq + 1, end - eq - 1,
+    									java.nio.charset.StandardCharsets.ISO_8859_1);
+    						}
+    					}
+    				} else if (startsWith(line, start, end, "BEGIN")) {
+    					spectrumPositions.add(lineStart);
+    					inSpectrum = true;
+    					title = null;
+    				}
+    				lineLen = 0;
+    				lineStart = pos;
+    			}
+    			if (pos - lastProgress >= progressStep) {
+    				fireProgressMade(lastProgress, pos);
+    				lastProgress = pos;
+    			}
+    		}
+    	} finally {
+    		is.close();
+    	}
+    	fireProgressMade(lastProgress, pos);
+    }
+
+    private static boolean startsWith(byte[] line, int start, int end, String prefix) {
+    	int n = prefix.length();
+    	if (end - start < n) {
+    		return false;
+    	}
+    	for (int i = 0; i < n; i++) {
+    		if (line[start + i] != prefix.charAt(i)) {
+    			return false;
+    		}
+    	}
+    	return true;
+    }
     
     /**
      * This method closes the reader's file stream.

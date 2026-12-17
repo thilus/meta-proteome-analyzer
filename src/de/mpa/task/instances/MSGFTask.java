@@ -68,9 +68,8 @@ public class MSGFTask extends Task {
 		  
         // Full path to executable
         procCommands.add("java");
-        procCommands.add("-jar");
         procCommands.add(maxHeapSize);
-        procCommands.add("-XX:+UseConcMarkSweepGC");
+        procCommands.add("-jar");
         procCommands.add(msgfExecutable.getAbsolutePath() + File.separator + algorithmProperties.getProperty("app.msgf"));
         
         // Input MGF file
