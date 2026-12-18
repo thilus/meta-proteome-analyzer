@@ -82,7 +82,7 @@
 
 | Resource | Description |
 |---|---|
-| [**MPA Portable 2.1.0**](https://github.com/compomics/meta-proteome-analyzer/releases) | Latest software release for Windows and Linux |
+| [**MPA Portable 2.1.0**](https://github.com/thilus/meta-proteome-analyzer/releases/tag/portable-v2.1.0) | Latest software release for Windows and Linux |
 | [Example dataset](https://github.com/compomics/meta-proteome-analyzer/raw/master/test/de/mpa/resources/Ebendorf1.zip) | Microbial community dataset from the Ebendorf biogas plant |
 | [Example FASTA database](https://github.com/compomics/meta-proteome-analyzer/raw/master/test/de/mpa/resources/fasta/uniprot_methanomicrobiales.fasta) | Methanomicrobiales protein sequences in UniProtKB FASTA format |
 | [MPA Tutorial (PDF)](https://github.com/compomics/meta-proteome-analyzer/raw/master/docu/MPA_Portable_Tutorial.pdf) | Guided tutorial covering the graphical and command-line interfaces |
